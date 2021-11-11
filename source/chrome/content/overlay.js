@@ -438,7 +438,6 @@ function zarImage(oImage, skipResize)
     }
    }
    pImage.zoomFactor = 100;
-   pImage.autoFitBefore = 0;
    pImage.angle = 0;
    pImage.hFlip = false;
    pImage.vFlip = false;
@@ -489,7 +488,6 @@ function zarImage(oImage, skipResize)
   if (!((factor > 0) && (enabled)))
    return;
   pImage.zoomFactor = factor;
-  pImage.autoFitBefore = 0;
   pZoomAbs();
  }
  function setDimension(width, height)
@@ -505,7 +503,6 @@ function zarImage(oImage, skipResize)
   if (!enabled)
    return;
   pImage.zoomFactor = pImage.zoomFactor * factor;
-  pImage.autoFitBefore = 0;
   pImage.style.marginTop = '';
   if (pImage.style.width)
   {
