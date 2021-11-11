@@ -398,49 +398,29 @@ var bizarre =
  }
 };
 
-function zarImage(oImage, skipResize)
+function zarImage(oImage, resetDimensions)
 {
  var pImage = oImage;
  var enabled = false;
  if ((pImage.naturalWidth !== 0) || (pImage.naturalHeight !== 0) || (pImage.style.width !== '') || (pImage.style.height !== '') || ((pImage.getAttribute('width')) && (pImage.getAttribute('height'))))
  {
-  if (!(pImage.originalPxWidth) || (!pImage.style.width && !pImage.style.height))
+  if (pImage.originalStyle === undefined)
   {
+   if (pImage.hasAttribute('style'))
+    pImage.originalStyle = pImage.getAttribute('style');
+   else
+    pImage.originalStyle = null;
    pImage.originalPxWidth = pImage.width;
    pImage.originalPxHeight = pImage.height;
-   if (!pImage.style.width && !pImage.style.height)
-   {
-    pImage.originalWidth = pImage.width;
-    pImage.originalWidthUnit = 'px';
-    pImage.originalHeight = pImage.height;
-    pImage.originalHeightUnit = 'px';
-    if (skipResize !== true)
-    {
-     pImage.style.width = pImage.originalWidth + pImage.originalWidthUnit;
-     pImage.style.height = pImage.originalHeight + pImage.originalHeightUnit;
-    }
-   }
-   else
-   {
-    if (pImage.style.width)
-    {
-     pImage.originalWidth = getDimInt(pImage.style.width);
-     pImage.originalWidthUnit = getDimUnit(pImage.style.width);
-     if (skipResize !== true)
-      pImage.style.width = pImage.originalWidth + pImage.originalWidthUnit;
-    }
-    if (pImage.style.height)
-    {
-     pImage.originalHeight = getDimInt(pImage.style.height);
-     pImage.originalHeightUnit = getDimUnit(pImage.style.height);
-     if (skipResize !== true)
-      pImage.style.height = pImage.originalHeight + pImage.originalHeightUnit;
-    }
-   }
    pImage.zoomFactor = 100;
    pImage.angle = 0;
    pImage.hFlip = false;
    pImage.vFlip = false;
+  }
+  else if (resetDimensions && pImage.zoomFactor === 100 && pImage.angle === 0)
+  {
+   pImage.originalPxWidth = pImage.width;
+   pImage.originalPxHeight = pImage.height;
   }
   enabled = true;
  }
@@ -490,36 +470,52 @@ function zarImage(oImage, skipResize)
   pImage.zoomFactor = factor;
   pZoomAbs();
  }
+ function unsetDimension()
+ {
+  if (pImage.originalStyle === null)
+   pImage.removeAttribute('style');
+  else
+   pImage.setAttribute('style', pImage.originalStyle);
+  delete pImage.originalData;
+ }
+ function setRawDimension(width, height)
+ {
+  var w = width + 'px';
+  var h = height + 'px';
+  pImage.style.minWidth = w;
+  pImage.style.width = w;
+  pImage.style.maxWidth = w;
+  pImage.style.minHeight = h;
+  pImage.style.height = h;
+  pImage.style.maxHeight = h;
+ }
  function setDimension(width, height)
  {
   if (!enabled)
    return;
-  pImage.style.width = width + 'px';
-  pImage.style.height = height + 'px';
-  pImage.zoomFactor = (pImage.width / pImage.originalPxWidth) * 100;
+  pImage.zoomFactor = (width / pImage.originalPxWidth) * 100;
+  if (pImage.zoomFactor === 100 && pImage.angle === 0)
+   unsetDimension();
+  else
+   setRawDimension(width, height);
+ }
+ function setDefaultDimension(useOD)
+ {
+  if (!enabled)
+   return;
+  var src = pImage;
+  if (useOD && pImage.originalData !== undefined)
+   src = pImage.originalData;
+  var w = src.originalPxWidth * (pImage.zoomFactor / 100);
+  var h = src.originalPxHeight * (pImage.zoomFactor / 100);
+  setRawDimension(w, h);
  }
  function zoom(factor)
  {
   if (!enabled)
    return;
   pImage.zoomFactor = pImage.zoomFactor * factor;
-  pImage.style.marginTop = '';
-  if (pImage.style.width)
-  {
-   var origWidth = getDimInt(pImage.style.width);
-   pImage.style.width = (origWidth * factor) + getDimUnit(pImage.style.width);
-  }
-  if (pImage.style.height)
-  {
-   var origHeight = getDimInt(pImage.style.height);
-   pImage.style.height = (origHeight * factor) + getDimUnit(pImage.style.height);
-  }
-  pImage.style.maxWidth = 'none';
-  pImage.style.maxHeight = 'none';
-  if(pImage.y < 0 || pImage.offsetTop < 0)
-   pImage.style.marginTop = '0';
-  else
-   pImage.style.marginTop = '';
+  pZoomAbs();
  }
  function rotate(degrees, direction)
  {
@@ -533,9 +529,7 @@ function zarImage(oImage, skipResize)
     naturalWidth: pImage.naturalWidth,
     naturalHeight: pImage.naturalHeight,
     originalPxWidth: pImage.originalPxWidth,
-    originalPxHeight: pImage.originalPxHeight,
-    originalWidth: pImage.originalWidth,
-    originalHeight: pImage.originalHeight
+    originalPxHeight: pImage.originalPxHeight
    };
   }
   var origData = pImage.originalData;
@@ -551,6 +545,19 @@ function zarImage(oImage, skipResize)
     pImage.hFlip = !pImage.hFlip;
    else
     pImage.vFlip = !pImage.vFlip;
+  }
+  if (degrees === 0 && pImage.hFlip === false && pImage.vFlip === false)
+  {
+   pImage.angle = degrees;
+   pImage.src = origData.src;
+   pImage.originalPxWidth = origData.originalPxWidth;
+   pImage.originalPxHeight = origData.originalPxHeight;
+   if (pImage.zoomFactor === 100)
+    unsetDimension();
+   else
+    setDefaultDimension(true);
+   bizarre.callBackStatus();
+   return;
   }
   var theta;
   if (degrees >= 0)
@@ -593,13 +600,17 @@ function zarImage(oImage, skipResize)
     ctx.translate(0, -Math.sin(theta) * canvas.oImage.naturalWidth);
    pImage.originalPxWidth = costheta * origData.originalPxWidth + sintheta * origData.originalPxHeight;
    pImage.originalPxHeight = costheta * origData.originalPxHeight + sintheta * origData.originalPxWidth;
-   pImage.originalWidth = costheta * origData.originalWidth + sintheta * origData.originalHeight;
-   pImage.originalHeight = costheta * origData.originalHeight + sintheta * origData.originalWidth;
-   var t0 = Math.PI * pImage.angle / 180;
-   var natWidthT0 = Math.abs(Math.cos(t0)) * origData.naturalWidth + Math.abs(Math.sin(t0)) * origData.naturalHeight;
-   var natHeightT0 = Math.abs(Math.cos(t0)) * origData.naturalHeight + Math.abs(Math.sin(t0)) * origData.naturalWidth;
-   pImage.style.width = (getDimInt(pImage.style.width) * canvas.width / natWidthT0) + getDimUnit(pImage.style.width);
-   pImage.style.height = (getDimInt(pImage.style.height) * canvas.height / natHeightT0) + getDimUnit(pImage.style.height);
+   if (pImage.zoomFactor === 100 && degrees === 0)
+    unsetDimension();
+   else
+   {
+    var t0 = Math.PI * pImage.angle / 180;
+    var natWidthT0 = Math.abs(Math.cos(t0)) * origData.naturalWidth + Math.abs(Math.sin(t0)) * origData.naturalHeight;
+    var natHeightT0 = Math.abs(Math.cos(t0)) * origData.naturalHeight + Math.abs(Math.sin(t0)) * origData.naturalWidth;
+    var w = pImage.width * canvas.width / natWidthT0;
+    var h = pImage.height * canvas.height / natHeightT0;
+    setRawDimension(w, h);
+   }
    pImage.angle = degrees;
    ctx.rotate(theta);
    ctx.clearRect(0, 0, canvas.oImage.naturalWidth, canvas.oImage.naturalHeight);
@@ -654,9 +665,9 @@ function zarImage(oImage, skipResize)
    cNode = cNode.offsetParent;
   }
   if (screenDim < imageDim || widthOnly)
-   pImage.ownerDocument.defaultView.scroll(iLeft - (bScreen.getPad()), iTop - ((screenHeight - getDimInt(pImage.style.height)) / 2) - (bScreen.getPad()));
+   pImage.ownerDocument.defaultView.scroll(iLeft - (bScreen.getPad()), iTop - ((screenHeight - pImage.height) / 2) - (bScreen.getPad()));
   else 
-   pImage.ownerDocument.defaultView.scroll(iLeft - ((screenWidth - getDimInt(pImage.style.width)) / 2) - (bScreen.getPad()), iTop - (bScreen.getPad()));
+   pImage.ownerDocument.defaultView.scroll(iLeft - ((screenWidth - pImage.width) / 2) - (bScreen.getPad()), iTop - (bScreen.getPad()));
  }
  function zoomFactor()
  {
@@ -665,44 +676,16 @@ function zarImage(oImage, skipResize)
  function pZoomAbs()
  {
   pImage.style.marginTop = '';
-  if (pImage.originalWidth)
-   pImage.style.width = (pImage.originalWidth * (pImage.zoomFactor / 100)) + pImage.originalWidthUnit;
-  else
-   pImage.style.width = '';
-  if (pImage.originalHeight)
-   pImage.style.height = (pImage.originalHeight * (pImage.zoomFactor / 100)) + pImage.originalHeightUnit;
-  else
-   pImage.style.height = '';
-  pImage.style.maxWidth = 'none';
-  pImage.style.maxHeight = 'none';
+  if (pImage.zoomFactor === 100 && pImage.angle === 0)
+  {
+   unsetDimension();
+   return;
+  }
+  setDefaultDimension();
   if (pImage.y < 0 || pImage.offsetTop < 0)
    pImage.style.marginTop = '0';
   else
    pImage.style.marginTop = '';
- }
- function getDimUnit(sText)
- {
-  var ValidChars = '0123456789.';
-  var ret = '';
-  for (var i = 0; i < sText.length; i++)
-  {
-   var chr = sText.charAt(i);
-   if (ValidChars.indexOf(chr) === -1)
-    ret += chr;
-  }
-  return ret;
- }
- function getDimInt(sText)
- {
-  var ValidChars = '0123456789.';
-  var ret = '';
-  for (var i = 0; i < sText.length; i++)
-  {
-   var chr = sText.charAt(i);
-   if (ValidChars.indexOf(chr) >= 0)
-    ret += chr;
-  }
-  return ret;
  }
 }
 
