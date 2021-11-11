@@ -1,7 +1,8 @@
 /* ***** BEGIN LICENSE BLOCK *****
 
  Copyright (c) 2006-2013  Jason Adams <imagezoom@yellowgorilla.net>
- Pale Moon Update:  2020  Andrew Sachen <webmaster@RealityRipple.com>
+ Pale Moon Update:
+               2020-2021  Andrew Sachen <webmaster@RealityRipple.com>
 
  This file is part of Image Zoom (now BIZARRE).
 
