@@ -365,7 +365,7 @@ var bizarre =
   var optionItems = new Array('mmZoomIO', 'mmZoomIO', 'mmReset', 'mmCustomZoom', 'mmCustomDim', 'mmFitWindow', 'mmFitWidth', 'mmRotateRight', 'mmRotateLeft', 'mmRotate180', 'mmFlipH', 'mmFlipV', 'mmRotateReset', 'smZoomIO', 'smZoomIO', 'smReset', 'smRotateRight', 'smRotateLeft', 'smRotate180', 'smFlipH', 'smFlipV', 'smRotateReset', 'smCustomZoom', 'smCustomDim', 'smFitWindow', 'smFitWidth', 'smZoomPcts', 'smZoomPcts', 'smZoomPcts', 'smZoomPcts', 'smZoomPcts', 'smZoomPcts', 'smZoomPcts', 'smZoomPcts', 'smZoomPcts');
   var oizImage = null;
   if (gContextMenu.onImage || gContextMenu.onCanvas)
-   oizImage = new zarImage(document.popupNode);
+   oizImage = new zarImage(document.popupNode, true);
   var i;
   for (i = 0; i < menuItems.length; i++)
   {
@@ -398,7 +398,7 @@ var bizarre =
  }
 };
 
-function zarImage(oImage)
+function zarImage(oImage, skipResize)
 {
  var pImage = oImage;
  var enabled = false;
@@ -414,8 +414,11 @@ function zarImage(oImage)
     pImage.originalWidthUnit = 'px';
     pImage.originalHeight = pImage.height;
     pImage.originalHeightUnit = 'px';
-    pImage.style.width = pImage.originalWidth + pImage.originalWidthUnit;
-    pImage.style.height = pImage.originalHeight + pImage.originalHeightUnit;
+    if (skipResize !== true)
+    {
+     pImage.style.width = pImage.originalWidth + pImage.originalWidthUnit;
+     pImage.style.height = pImage.originalHeight + pImage.originalHeightUnit;
+    }
    }
    else
    {
@@ -423,13 +426,15 @@ function zarImage(oImage)
     {
      pImage.originalWidth = getDimInt(pImage.style.width);
      pImage.originalWidthUnit = getDimUnit(pImage.style.width);
-     pImage.style.width = pImage.originalWidth + pImage.originalWidthUnit;
+     if (skipResize !== true)
+      pImage.style.width = pImage.originalWidth + pImage.originalWidthUnit;
     }
     if (pImage.style.height)
     {
      pImage.originalHeight = getDimInt(pImage.style.height);
      pImage.originalHeightUnit = getDimUnit(pImage.style.height);
-     pImage.style.height = pImage.originalHeight + pImage.originalHeightUnit;
+     if (skipResize !== true)
+      pImage.style.height = pImage.originalHeight + pImage.originalHeightUnit;
     }
    }
    pImage.zoomFactor = 100;
