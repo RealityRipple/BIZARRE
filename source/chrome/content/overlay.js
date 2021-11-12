@@ -473,6 +473,11 @@ function zarImage(oImage, resetDimensions)
  {
   pImage.hFlip = false;
   pImage.vFlip = false;
+  let iStyle = null;
+  if (pImage.hasAttribute('style'))
+   iStyle = pImage.getAttribute('style');
+  if (pImage.originalStyle === iStyle)
+   delete pImage.originalData;
  }
  function setZoom(factor)
  {
@@ -487,7 +492,8 @@ function zarImage(oImage, resetDimensions)
    pImage.removeAttribute('style');
   else
    pImage.setAttribute('style', pImage.originalStyle);
-  delete pImage.originalData;
+  if (pImage.hFlip === false && pImage.vFlip === false)
+   delete pImage.originalData;
  }
  function inImageViewer()
  {
