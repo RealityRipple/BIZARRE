@@ -382,7 +382,10 @@ var bizarre =
   if (subPopUp.getElementsByAttribute('hidden', false).length > 0)
   {
    var mnuZoom = document.getElementById('context-zoomsub');
-   mnuZoom.setAttribute('label', bizarre._getContextSubMenuLabel().replace(/%zoom%/, oizImage.zoomFactor()));
+   var sZoom = '100';
+   if (oizImage !== null)
+    sZoom = '' + oizImage.zoomFactor();
+   mnuZoom.setAttribute('label', bizarre._getContextSubMenuLabel().replace(/%zoom%/, sZoom));
    mnuZoom.setAttribute('hidden', 'false');
   }
   else
@@ -391,7 +394,10 @@ var bizarre =
   if (rotatePopUp.getElementsByAttribute('hidden', false).length > 0)
   {
    var mnuRotate = document.getElementById('context-rotatesub');
-   mnuRotate.setAttribute('label', bizarre._getContextRotateMenuLabel().replace(/%rotate%/, +oizImage.getAngle()));
+   var sAngle = '0';
+   if (oizImage !== null)
+    sAngle = '' + oizImage.getAngle();
+   mnuRotate.setAttribute('label', bizarre._getContextRotateMenuLabel().replace(/%rotate%/, sAngle));
    mnuRotate.setAttribute('hidden', 'false');
   }
   else
