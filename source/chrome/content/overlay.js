@@ -522,11 +522,11 @@ function zarImage(oImage, resetDimensions)
  {
   if (!enabled)
    return;
-  var src = pImage;
+  var oImage = pImage;
   if (useOD && pImage.originalData !== undefined)
-   src = pImage.originalData;
-  var w = src.originalPxWidth * (pImage.zoomFactor / 100);
-  var h = src.originalPxHeight * (pImage.zoomFactor / 100);
+   oImage = pImage.originalData;
+  var w = oImage.originalPxWidth * (pImage.zoomFactor / 100);
+  var h = oImage.originalPxHeight * (pImage.zoomFactor / 100);
   setRawDimension(w, h);
  }
  function zoom(factor)
