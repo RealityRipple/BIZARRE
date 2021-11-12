@@ -426,6 +426,8 @@ function zarImage(oImage, resetDimensions)
    pImage.angle = 0;
    pImage.hFlip = false;
    pImage.vFlip = false;
+   pImage.ignoreSrc = false;
+   pImage.ignoreStyles = [];
   }
   else if (resetDimensions && pImage.zoomFactor === 100 && pImage.angle === 0)
   {
@@ -433,6 +435,37 @@ function zarImage(oImage, resetDimensions)
    pImage.originalPxHeight = pImage.height;
   }
   enabled = true;
+ }
+ if (pImage.observer === undefined)
+ {
+  pImage.observer = new MutationObserver(
+   function(mutations, observer)
+   {
+    for (m of mutations)
+    {
+     if (m.type.toLowerCase() !== 'attributes')
+      continue;
+     var attr = m.attributeName.toLowerCase();
+     var val = pImage.getAttribute(m.attributeName);
+     switch (attr)
+     {
+      case 'src':
+       changedSrc(val, m.oldValue);
+       break;
+      case 'style':
+       changedStyle(val, m.oldValue);
+       break;
+      case 'id':
+      case 'class':
+      case 'width':
+      case 'height':
+       changedGeneric(val, m.oldValue);
+       
+     }
+    }
+   }
+  );
+  pImage.observer.observe(pImage, {attributeOldValue: true});
  }
  this.getWidth = getWidth;
  this.getAngle = getAngle;
@@ -447,6 +480,103 @@ function zarImage(oImage, resetDimensions)
  this.zoomFactor = zoomFactor;
  this.isFitted = isFitted;
  this.inImageViewer = inImageViewer;
+ function changedGeneric(val, oldVal)
+ {
+  if (val === oldVal)
+   return;
+  pImage.zoomFactor = 100;
+  pImage.angle = 0;
+  resetFlip();
+  unsetDimension();
+  if (pImage.originalSrc && pImage.src !== pImage.originalSrc)
+   pImage.src = pImage.originalSrc;
+ }
+ function changedSrc(val, oldVal)
+ {
+  if (val === oldVal)
+   return;
+  if (val === pImage.ignoreSrc)
+  {
+   pImage.ignoreSrc = false;
+   return;
+  }
+  pImage.originalSrc = val;
+  pImage.zoomFactor = 100;
+  pImage.angle = 0;
+  resetFlip();
+  unsetDimension();
+  pImage.ignoreSrc = false;
+ }
+ function changedStyle(val, oldVal)
+ {
+  var oldStyle = parseStyle(oldVal);
+  var newStyle = parseStyle(val);
+  var baseStyle = [];
+  if (pImage.originalStyle !== null)
+   baseStyle = parseStyle(pImage.originalStyle);
+  var s, o, g;
+  var c = false;
+  for (s in newStyle)
+  {
+   var ignore = false;
+   for (g in pImage.ignoreStyles)
+   {
+    if (s === g)
+    {
+     if (newStyle[s] === pImage.ignoreStyles[g])
+     {
+      ignore = true;
+      break;
+     }
+     delete pImage.ignoreStyles[g];
+    }
+   }
+   if (ignore)
+    continue;
+   for (o in oldStyle)
+   {
+    if (s === o && newStyle[s] === oldStyle[o])
+    {
+     ignore = true;
+     break;
+    }
+   }
+   if (ignore)
+    continue;
+   baseStyle[s] = newStyle[s];
+   switch (s)
+   {
+    case 'min-width':
+    case 'width':
+    case 'max-width':
+    case 'min-height':
+    case 'height':
+    case 'max-height':
+     c = true;
+     break;
+   }
+  }
+  pImage.originalStyle = '';
+  var b;
+  for (b in baseStyle)
+  {
+   pImage.originalStyle += b + ': ' + baseStyle[b] + ';';
+  }
+  if (!c)
+   return;
+  pImage.zoomFactor = 100;
+  pImage.angle = 0;
+  delete pImage.ignoreStyles;
+  pImage.ignoreStyles = [];
+  for (b in baseStyle)
+  {
+   pImage.ignoreStyles[b] = baseStyle[b];
+  }
+  resetFlip();
+  unsetDimension();
+  if (pImage.originalSrc && pImage.src !== pImage.originalSrc)
+   pImage.src = pImage.originalSrc;
+ }
  function getWidth()
  {
   return pImage.width;
@@ -505,14 +635,28 @@ function zarImage(oImage, resetDimensions)
  }
  function setRawDimension(width, height)
  {
-  var w = width + 'px';
-  var h = height + 'px';
+  var w = Math.floor(width) + 'px';
+  var h = Math.floor(height) + 'px';
+  pImage.ignoreStyles['min-width'] = w;
+  pImage.ignoreStyles['width'] = w;
+  pImage.ignoreStyles['max-width'] = w;
+  pImage.ignoreStyles['min-height'] = h;
+  pImage.ignoreStyles['height'] = h;
+  pImage.ignoreStyles['max-height'] = h;
   pImage.style.minWidth = w;
   pImage.style.width = w;
   pImage.style.maxWidth = w;
   pImage.style.minHeight = h;
   pImage.style.height = h;
   pImage.style.maxHeight = h;
+ }
+ function parseStyle(s)
+ {
+  var regex = /([\w-]*)\s*:\s*([^;]*)/g;
+  var match, properties={};
+  while(match=regex.exec(s))
+   properties[match[1].toLowerCase()] = match[2].trim();
+  return properties;
  }
  function setDimension(width, height)
  {
@@ -547,16 +691,23 @@ function zarImage(oImage, resetDimensions)
   if (new Date().getTime() - bizarre.rotateTime < 200)
    return;
   bizarre.rotateTime = new Date().getTime();
+  if (!pImage.originalSrc)
+  {
+   if (pImage.tagName.toLowerCase() === 'canvas')
+    pImage.originalSrc = pImage.getDataUrl();
+   else
+    pImage.originalSrc = pImage.src;
+  }
   if (!pImage.originalData)
   {
    pImage.originalData = {
-    src: pImage.tagName.toLowerCase() === 'canvas' ? pImage.getDataUrl() : pImage.src,
     naturalWidth: pImage.naturalWidth,
     naturalHeight: pImage.naturalHeight,
     originalPxWidth: pImage.originalPxWidth,
     originalPxHeight: pImage.originalPxHeight
    };
   }
+  var origSrc = pImage.originalSrc;
   var origData = pImage.originalData;
   if (typeof degrees === 'undefined')
    degrees = 0;
@@ -574,7 +725,8 @@ function zarImage(oImage, resetDimensions)
   if (degrees === 0 && pImage.hFlip === false && pImage.vFlip === false)
   {
    pImage.angle = degrees;
-   pImage.src = origData.src;
+   pImage.ignoreSrc = origSrc;
+   pImage.src = origSrc;
    pImage.originalPxWidth = origData.originalPxWidth;
    pImage.originalPxHeight = origData.originalPxHeight;
    if (pImage.zoomFactor === 100)
@@ -595,7 +747,7 @@ function zarImage(oImage, resetDimensions)
   canvas.width = costheta * origData.naturalWidth + sintheta * origData.naturalHeight;
   canvas.height = costheta * origData.naturalHeight + sintheta * origData.naturalWidth;
   canvas.oImage = new Image();
-  canvas.oImage.src = origData.src;
+  canvas.oImage.src = origSrc;
   canvas.oImage.onload = function()
   {
    var ctx = canvas.getContext('2d');
@@ -641,7 +793,9 @@ function zarImage(oImage, resetDimensions)
    ctx.clearRect(0, 0, canvas.oImage.naturalWidth, canvas.oImage.naturalHeight);
    ctx.drawImage(canvas.oImage, 0, 0, canvas.oImage.naturalWidth, canvas.oImage.naturalHeight);
    ctx.restore();
-   pImage.src = canvas.toDataURL();
+   var dURL = canvas.toDataURL();
+   pImage.ignoreSrc = dURL;
+   pImage.src = dURL;
    bizarre.callBackStatus();
   };
  }
@@ -700,6 +854,7 @@ function zarImage(oImage, resetDimensions)
  }
  function pZoomAbs()
  {
+  pImage.ignoreStyles['margin-top'] = '';
   pImage.style.marginTop = '';
   if (pImage.zoomFactor === 100 && pImage.angle === 0)
   {
@@ -708,9 +863,15 @@ function zarImage(oImage, resetDimensions)
   }
   setDefaultDimension();
   if (pImage.y < 0 || pImage.offsetTop < 0)
+  {
+   pImage.ignoreStyles['margin-top'] = '0';
    pImage.style.marginTop = '0';
+  }
   else
+  {
+   pImage.ignoreStyles['margin-top'] = '';
    pImage.style.marginTop = '';
+  }
  }
 }
 
