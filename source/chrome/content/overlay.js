@@ -585,7 +585,7 @@ function zarImage(oImage, resetDimensions)
    theta = (Math.PI * (360 + degrees)) / 180;
   var costheta = Math.abs(Math.cos(theta));
   var sintheta = Math.abs(Math.sin(theta));
-  var canvas = pImage.ownerDocument.createElement('canvas');
+  var canvas = pImage.ownerDocument.createElementNS('http://www.w3.org/1999/xhtml', 'canvas');
   canvas.width = costheta * origData.naturalWidth + sintheta * origData.naturalHeight;
   canvas.height = costheta * origData.naturalHeight + sintheta * origData.naturalWidth;
   canvas.oImage = new Image();
