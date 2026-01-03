@@ -61,6 +61,7 @@ spacer.line
 {
  margin-top: 6px;
  -moz-appearance: menuarrow;
+ appearance: menuarrow;
 }
 .url
 {
