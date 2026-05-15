@@ -86,39 +86,40 @@ var bizarre =
  izRotateRight: function()
  {
   var oizImage = new zarImage(document.popupNode);
-  oizImage.rotate(90);
   bizarre._tmpImg = oizImage;
+  oizImage.rotate(90);
  },
  izRotateLeft: function()
  {
   var oizImage = new zarImage(document.popupNode);
-  oizImage.rotate(-90);
   bizarre._tmpImg = oizImage;
+  oizImage.rotate(-90);
  },
  izRotate180: function()
  {
   var oizImage = new zarImage(document.popupNode);
-  oizImage.rotate(180);
   bizarre._tmpImg = oizImage;
+  oizImage.rotate(180);
  },
  izFlipH: function()
  {
   var oizImage = new zarImage(document.popupNode);
-  oizImage.rotate(undefined, 'h');
   bizarre._tmpImg = oizImage;
+  oizImage.rotate(undefined, 'h');
  },
  izFlipV: function()
  {
   var oizImage = new zarImage(document.popupNode);
-  oizImage.rotate(undefined, 'v');
   bizarre._tmpImg = oizImage;
+  oizImage.rotate(undefined, 'v');
  },
  izRotateReset: function()
  {
   var oizImage = new zarImage(document.popupNode);
-  oizImage.resetFlip();
-  oizImage.rotate(0 - oizImage.getAngle());
   bizarre._tmpImg = oizImage;
+  oizImage.resetFlip();
+  bizarre._tmpImg = oizImage;
+  oizImage.rotate(0 - oizImage.getAngle());
  },
  _getContextSubMenuLabel: function()
  {
@@ -142,10 +143,18 @@ var bizarre =
  },
  _reportStatus: function(oizImage)
  {
-  if (!bizarre._Prefs.getBoolPref('showStatus'))
-   return;
-  var locale = document.getElementById('bizarre.stringbundle');
   var statusTextFld = document.getElementById('statusbar-display');
+  if (!bizarre._Prefs.getBoolPref('showStatus'))
+  {
+   statusTextFld.label = '';
+   return;
+  }
+  if (oizImage.zoomFactor() === 100 && oizImage.getAngle() === 0 && oizImage.getFlip() === '')
+  {
+   statusTextFld.label = '';
+   return;
+  }
+  var locale = document.getElementById('bizarre.stringbundle');
   var tmpStatus = 'Image Zoom: ' + oizImage.zoomFactor() + '% | ' + locale.getString('widthLabel') + ': ' + oizImage.getWidth() + 'px | ' + locale.getString('heightLabel') + ': ' + oizImage.getHeight() + 'px';
   var sFlip = '';
   switch (oizImage.getFlip())
