@@ -40,6 +40,7 @@ var bizarre =
   if (document.getElementById('contentAreaContextMenu'))
    document.getElementById('contentAreaContextMenu').addEventListener('popupshowing', bizarre.showMenu, false);
   window.addEventListener('mousedown', bizarre.izOnMouseDown, true);
+  window.getBrowser().addProgressListener(bizarre._reportLocation);
  },
  izShowCustomZoom: function()
  {
@@ -143,15 +144,13 @@ var bizarre =
  },
  _reportStatus: function(oizImage)
  {
-  var statusTextFld = document.getElementById('statusbar-display');
-  if (!bizarre._Prefs.getBoolPref('showStatus'))
+  var zF = oizImage.zoomFactor();
+  var rA = oizImage.getAngle();
+  var rF = oizImage.getFlip();
+  if (zF === 100 && rA === 0 && rF === '')
   {
-   statusTextFld.label = '';
-   return;
-  }
-  if (oizImage.zoomFactor() === 100 && oizImage.getAngle() === 0 && oizImage.getFlip() === '')
-  {
-   statusTextFld.label = '';
+   gBrowser.selectedTab._bizarreStatus = false;
+   bizarre._showStatus();
    return;
   }
   var locale = document.getElementById('bizarre.stringbundle');
@@ -169,8 +168,32 @@ var bizarre =
     sFlip = ' (Flipped Vertically)';
     break;
   }
-  tmpStatus = tmpStatus + ' | ' + locale.getString('rotateLabel') + ': ' + oizImage.getAngle() + '\u00B0' + sFlip;
-  statusTextFld.label = tmpStatus;
+  gBrowser.selectedTab._bizarreStatus = tmpStatus + ' | ' + locale.getString('rotateLabel') + ': ' + oizImage.getAngle() + '\u00B0' + sFlip;
+  bizarre._showStatus();
+ },
+ _reportLocation:
+ {
+  onLocationChange: function(aProgress, aRequest, aLocation, aFlags)
+  {
+   if ((aFlags & 1) !== 1)
+    gBrowser.selectedTab._bizarreStatus = false;
+   bizarre._showStatus();
+  }
+ },
+ _showStatus: function()
+ {
+  var statusTextFld = document.getElementById('statusbar-display');
+  if (!bizarre._Prefs.getBoolPref('showStatus'))
+  {
+   statusTextFld.label = '';
+   return;
+  }
+  if (!gBrowser.selectedTab._bizarreStatus)
+  {
+   statusTextFld.label = '';
+   return;
+  }
+  statusTextFld.label = gBrowser.selectedTab._bizarreStatus;
  },
  callBackStatus: function()
  {
